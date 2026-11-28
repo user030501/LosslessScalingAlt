@@ -27,7 +27,13 @@ public:
     // which the UI addresses by index rather than by pointer.
     int IndexOf(const std::string& displayName) const;
 
-    void AddOrUpdate(const GameProfile& profile);
+    // Apply a profile to the running system (scaling, texture pool, performance manager)
+    // Returns true on success, false if validation fails.
+    bool ApplyProfile(const GameProfile& profile);
+
+    // Validate a profile – checks required fields (fpsLimit >=0, scalingAlgorithm valid, etc.)
+    // Returns empty string on success, otherwise error description.
+    std::string Validate(const GameProfile& profile) const;
     bool Remove(const std::string& displayName); // built-in profiles cannot be removed
     bool MigrateIfNeeded();
 

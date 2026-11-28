@@ -114,7 +114,28 @@ void DrawProfilesPanel(AppState& state) {
         ImGui::Separator();
         ImGui::TextWrapped("%s", selectedProfile->notes.c_str());
         ImGui::Spacing();
-        ImGui::TextWrapped("Use the Scaling and Frame Generation tabs to edit this profile's settings.");
+        // Add Apply button for the selected profile (when not adding a new one)
+        if (selectedProfile && !state.isAddingNewProfile) {
+            if (ImGui::Button("Apply Profile")) {
+                // Preserve previous active profile for rollback
+                int prevIdx = state.selectedProfileIndex;
+                GameProfile* prevActive = nullptr;
+                for (int i = 0; i < static_cast<int>(state.profiles.Profiles().size()); ++i) {
+                    GameProfile* p = state.profiles.AtIndex(i);
+                    if (p && p->active) { prevActive = p; break; }
+                }
+                bool applied = state.profiles.ApplyProfile(state.profiles.Profiles()[state.selectedProfileIndex]);
+                if (!applied) {
+                    // Rollback: restore previous active profile and selection
+                    if (prevActive) prevActive->active = true;
+                    state.selectedProfileIndex = prevIdx;
+                    state.statusMessage = "Failed to apply profile; reverted to previous.";
+                } else {
+                    state.statusMessage = "Profile applied successfully.";
+                }
+            }
+        }
+
     } else {
         ImGui::TextWrapped("Select a profile on the left, or create a new one.");
     }

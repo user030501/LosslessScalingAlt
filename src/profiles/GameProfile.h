@@ -32,6 +32,9 @@ struct GameProfile {
     bool vsync = false;
     int fpsLimit = 0;                        // 0 = unlimited
     bool lowGpuOverheadMode = false;
+    // Runtime fields (not persisted)
+    bool active = false;                     // Is this profile currently applied
+    int targetFpsOverride = 0;                // 0 = use global target FPS, otherwise force this FPS
 
     bool isBuiltIn = false; // built-in sample profiles are not user-deletable
 

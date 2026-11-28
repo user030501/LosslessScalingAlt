@@ -4,7 +4,8 @@
 #include <shlobj.h>
 #include <filesystem>
 #include <fstream>
-#include <algorithm>
+#include <cctype>
+
 #include <nlohmann/json.hpp>
 
 namespace lsalt {
@@ -145,6 +146,82 @@ bool ProfileManager::MigrateIfNeeded() {
         }
     }
     return changed;
+}
+
+// Validate a GameProfile. Checks for required fields and sensible ranges.
+std::string ProfileManager::Validate(const GameProfile& profile) const {
+    if (profile.displayName.empty()) return "Display name cannot be empty";
+    if (!profile.executableName.empty()) {
+        bool allSpace = true;
+        for (char c : profile.executableName) {
+            if (!std::isspace(static_cast<unsigned char>(c))) { allSpace = false; break; }
+        }
+        if (allSpace) return "Executable name cannot be only whitespace";
+    }
+    if (profile.scalePercent < 25 || profile.scalePercent > 200)
+        return "Scale percent must be between 25 and 200";
+    if (profile.fpsLimit < 0)
+        return "FPS limit cannot be negative";
+    if (static_cast<int>(profile.scalingAlgorithm) < 0 ||
+        profile.scalingAlgorithm == ScalingAlgorithm::Count)
+        return "Invalid scaling algorithm";
+    if (static_cast<int>(profile.scalingQuality) < 0 ||
+        static_cast<int>(profile.scalingQuality) > static_cast<int>(ScalingQualityPreset::Quality))
+        return "Invalid scaling quality preset";
+    if (static_cast<int>(profile.sharpenLevel) < 0 ||
+        static_cast<int>(profile.sharpenLevel) > static_cast<int>(SharpenLevel::High))
+        return "Invalid sharpen level";
+    if (static_cast<int>(profile.aspectMode) < 0 ||
+        static_cast<int>(profile.aspectMode) > static_cast<int>(AspectMode::IntegerScale))
+        return "Invalid aspect mode";
+    return "";
+}
+
+// Apply a profile to the running system.
+bool ProfileManager::ApplyProfile(const GameProfile& profile) {
+    // Validate before making any changes.
+    std::string err = Validate(profile);
+    if (!err.empty()) {
+        Logger::Instance().Error("ProfileManager", "Profile validation failed: " + err);
+        return false;
+    }
+    // Find the stored profile matching the provided display name.
+    GameProfile* stored = Find(profile.displayName);
+    if (!stored) {
+        Logger::Instance().Error("ProfileManager", "Profile not found for ApplyProfile: " + profile.displayName);
+        return false;
+    }
+    // Deactivate all profiles first.
+    for (auto& p : m_profiles) {
+        p.active = false;
+    }
+    // Activate the selected one and copy runtime overrides.
+    stored->active = true;
+    stored->targetFpsOverride = profile.targetFpsOverride;
+    Logger::Instance().Info("ProfileManager", "Applied profile: " + stored->displayName);
+    return true;
+}
+
+bool ProfileManager::ApplyProfile(const GameProfile& profile) {
+    std::string err = Validate(profile);
+    if (!err.empty()) {
+        Logger::Instance().Error("ProfileManager", "Profile validation failed: " + err);
+        return false;
+    }
+    // Deactivate all profiles first.
+    for (auto& p : m_profiles) {
+        p.active = false;
+    }
+    // Find matching profile by display name.
+    GameProfile* stored = Find(profile.displayName);
+    if (!stored) {
+        Logger::Instance().Error("ProfileManager", "Profile not found for ApplyProfile: " + profile.displayName);
+        return false;
+    }
+    stored->active = true;
+    stored->targetFpsOverride = profile.targetFpsOverride;
+    Logger::Instance().Info("ProfileManager", "Applied profile: " + stored->displayName);
+    return true;
 }
 
 } // namespace lsalt
