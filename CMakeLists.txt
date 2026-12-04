@@ -126,6 +126,8 @@ if(BUILD_TESTING)
         add_subdirectory(third_party/googletest)
     endif()
 
+    include(GoogleTest) # provides gtest_discover_tests
+
     add_executable(frame_timer_tests
         test/FrameTimerTests.cpp
     )
@@ -142,6 +144,7 @@ if(BUILD_TESTING)
     add_executable(benchmark_tests
         test/benchmark_tests.cpp
         src/benchmark/BenchmarkRunner.cpp
+        src/core/Logger.cpp
         src/profiles/BenchmarkHistory.cpp
         src/profiles/GameProfile.cpp
     )
@@ -149,8 +152,15 @@ if(BUILD_TESTING)
     target_include_directories(benchmark_tests PRIVATE src)
 
     target_link_libraries(benchmark_tests PRIVATE
+        nlohmann_json::nlohmann_json
         GTest::gtest
         GTest::gtest_main
+    )
+
+    target_compile_definitions(benchmark_tests PRIVATE
+        UNICODE _UNICODE
+        NOMINMAX
+        WIN32_LEAN_AND_MEAN
     )
 
     gtest_discover_tests(benchmark_tests)

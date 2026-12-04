@@ -44,13 +44,25 @@ public:
         return static_cast<double>(m_count) / sum;
     }
 
-    // 1 % low FPS (inverse of 99th percentile frame time).
-    // For small sample sets (< 100) we still compute the percentile but note that
-    // the result may be noisy; callers may decide to treat it as N/A.
-    double Low1PercentFps() const { return ComputeFpsFromPercentile(0.99); }
+    // 1 % low FPS = 1 / (99th-percentile frame time), by the nearest-rank method.
+    //
+    // Sort the n stored frame times ascending, t(1) <= ... <= t(n). The 99th percentile is
+    // t(k) with k = ceil(0.99 * n) = floor((99 * n + 99) / 100), 1-based. It is always a frame
+    // time that was actually recorded: the smallest one with at least 99 % of the samples at
+    // or below it. Consequences: k = n for n <= 99, so with few samples the 1 % low is simply
+    // the slowest frame; the slowest frame only drops out once more than 1 % of the samples
+    // are slower than the rest (n = 100 -> k = 99, n = 200 -> k = 198).
+    // The result may be noisy for small n; callers may decide to treat it as N/A.
+    double Low1PercentFps() const {
+        if (m_count == 0) return -1.0;
+        const std::vector<double> sorted = SortedSamples();
+        const std::size_t rank = (99 * m_count + 99) / 100; // integer math: no rounding at boundaries
+        return 1.0 / sorted[rank - 1];
+    }
 
-    double MinFps() const { return ComputeFpsFromPercentile(0.0, true); }
-    double MaxFps() const { return ComputeFpsFromPercentile(1.0, true); }
+    // Slowest frame -> lowest FPS, fastest frame -> highest FPS.
+    double MinFps() const { return m_count == 0 ? -1.0 : 1.0 / SortedSamples().back(); }
+    double MaxFps() const { return m_count == 0 ? -1.0 : 1.0 / SortedSamples().front(); }
 
     // Last recorded frame time in milliseconds.
     double LastFrameMs() const { return m_lastSec > 0.0 ? m_lastSec * 1000.0 : -1.0; }
@@ -59,25 +71,15 @@ public:
     std::size_t SampleCount() const { return m_count; }
 
 private:
-    // Helper to compute FPS from a percentile of stored frame times.
-    double ComputeFpsFromPercentile(double percentile, bool reverse = false) const {
-        if (m_count == 0) return -1.0;
+    // The stored frame times (oldest to newest ring-buffer order, then sorted ascending).
+    std::vector<double> SortedSamples() const {
         std::vector<double> copy(m_count);
         for (std::size_t i = 0; i < m_count; ++i) {
             std::size_t idx = (m_index + m_capacity - m_count + i) % m_capacity;
             copy[i] = m_samples[idx];
         }
         std::sort(copy.begin(), copy.end());
-        double frameSec;
-        if (reverse) {
-            // For MinFps we need the maximum frame time; for MaxFps the minimum.
-            frameSec = (percentile == 0.0) ? copy.back() : copy.front();
-        } else {
-            // Position is floor(percentile * (n-1)). Using static_cast<size_t> truncates.
-            std::size_t pos = static_cast<std::size_t>(percentile * (m_count - 1));
-            frameSec = copy[pos];
-        }
-        return 1.0 / frameSec;
+        return copy;
     }
 
     std::size_t m_capacity;
