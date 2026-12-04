@@ -1,0 +1,3 @@
+C:/Users/user/LosslessScalingAlt/build-vs-debug-vcpkg/CMakeFiles/LSAlt.dir
+C:/Users/user/LosslessScalingAlt/build-vs-debug-vcpkg/CMakeFiles/ALL_BUILD.dir
+C:/Users/user/LosslessScalingAlt/build-vs-debug-vcpkg/CMakeFiles/ZERO_CHECK.dir

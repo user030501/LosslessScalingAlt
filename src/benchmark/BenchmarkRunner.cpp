@@ -89,7 +89,7 @@ void BenchmarkRunner::Start(const GameProfile& profile, const Config& cfg) {
         m_frameTimes.clear();
     }
     float targetFps = static_cast<float>(profile.fpsLimit > 0 ? profile.fpsLimit : 60);
-    m_source = SyntheticSource(targetFps);
+    m_source.SetTargetFps(targetFps);
     m_thread = std::thread(&BenchmarkRunner::RunLoop, this, profile);
 }
 

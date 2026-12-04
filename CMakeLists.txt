@@ -33,6 +33,7 @@ add_executable(LSAlt WIN32
     src/profiles/PerformanceHistory.cpp
     src/profiles/BenchmarkHistory.cpp
     src/profiles/ProfileDiagnostics.cpp
+    src/benchmark/BenchmarkRunner.cpp
     src/framegen/ShaderCompiler.cpp
     src/framegen/MotionEstimator.cpp
     src/framegen/FrameInterpolator.cpp
@@ -53,6 +54,7 @@ add_executable(LSAlt WIN32
     src/ui/panels/GpuSettingsPanel.cpp
     src/ui/panels/AdvancedPanel.cpp
     src/ui/panels/AboutPanel.cpp
+    src/ui/panels/BenchmarkPanel.cpp
 )
 
 target_include_directories(LSAlt PRIVATE src)
@@ -77,6 +79,10 @@ target_compile_definitions(LSAlt PRIVATE
     UNICODE _UNICODE
     NOMINMAX
     WIN32_LEAN_AND_MEAN
+    # C++/WinRT (used by CaptureEngineWGC) still pulls in <experimental/coroutine>
+    # under C++17; newer MSVC STL versions hard-error on that header unless this
+    # is defined. Required for this toolchain; not a behavior change.
+    _SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
 )
 
 set_target_properties(LSAlt PROPERTIES OUTPUT_NAME "LSAlt")
@@ -100,39 +106,54 @@ add_custom_command(TARGET LSAlt POST_BUILD
     COMMENT "Copying Frame Generation / Scaling / Presenter HLSL shaders next to the executable"
 )
 
-# Add GoogleTest for unit testing (pinned version, offline capable)
-option(GOOGLETEST_DOWNLOAD "Download GoogleTest from the internet" OFF)
-if(GOOGLETEST_DOWNLOAD)
-    include(FetchContent)
-    FetchContent_Declare(
-        googletest
-        URL https://github.com/google/googletest/archive/refs/tags/release-1.12.1.zip
+option(BUILD_TESTING "Build the LSAlt test suite (requires GoogleTest)" OFF)
+include(CTest)
+
+if(BUILD_TESTING)
+    # Add GoogleTest for unit testing (pinned version, offline capable)
+    option(GOOGLETEST_DOWNLOAD "Download GoogleTest from the internet" OFF)
+    if(GOOGLETEST_DOWNLOAD)
+        include(FetchContent)
+        FetchContent_Declare(
+            googletest
+            URL https://github.com/google/googletest/archive/refs/tags/release-1.12.1.zip
+        )
+        # For Windows: use the same CRT as the parent project
+        set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+        FetchContent_MakeAvailable(googletest)
+    else()
+        # Expect googletest source tree at third_party/googletest
+        add_subdirectory(third_party/googletest)
+    endif()
+
+    add_executable(frame_timer_tests
+        test/FrameTimerTests.cpp
     )
-    # For Windows: use the same CRT as the parent project
-    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-    FetchContent_MakeAvailable(googletest)
-else()
-    # Expect googletest source tree at third_party/googletest
-    add_subdirectory(third_party/googletest)
+
+    target_include_directories(frame_timer_tests PRIVATE src)
+
+    target_link_libraries(frame_timer_tests PRIVATE
+        GTest::gtest
+        GTest::gtest_main
+    )
+
+    gtest_discover_tests(frame_timer_tests)
+
+    add_executable(benchmark_tests
+        test/benchmark_tests.cpp
+        src/benchmark/BenchmarkRunner.cpp
+        src/profiles/BenchmarkHistory.cpp
+        src/profiles/GameProfile.cpp
+    )
+
+    target_include_directories(benchmark_tests PRIVATE src)
+
+    target_link_libraries(benchmark_tests PRIVATE
+        GTest::gtest
+        GTest::gtest_main
+    )
+
+    gtest_discover_tests(benchmark_tests)
 endif()
-
-enable_testing()
-
-add_executable(benchmark_tests
-    test/benchmark_tests.cpp
-    src/benchmark/BenchmarkRunner.cpp
-    src/profiles/BenchmarkHistory.cpp
-    src/profiles/GameProfile.cpp
-)
-
-target_include_directories(benchmark_tests PRIVATE src)
-
-target_link_libraries(benchmark_tests PRIVATE
-    LSAlt
-    GTest::gtest
-    GTest::gtest_main
-)
-
-gtest_discover_tests(benchmark_tests)
 
 

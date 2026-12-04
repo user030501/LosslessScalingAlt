@@ -4,33 +4,34 @@
 #include "Panels.h"
 #include "../../App.h"
 #include <imgui.h>
+#include <iterator>
 #include <string>
 #include <vector>
 
 namespace lsalt {
 
-static const std::vector<std::string> kScalingAlgorithms = {
+static const char* kScalingAlgorithms[] = {
     "Nearest",
     "Bilinear",
     "Bicubic",
     "Lanczos",
     "Synthetic",
 };
-static const std::vector<std::string> kQualityPresets = {
+static const char* kQualityPresets[] = {
     "Low",
     "Medium",
     "High",
     "Ultra",
     "Synthetic",
 };
-static const std::vector<std::string> kSharpeningOptions = {
+static const char* kSharpeningOptions[] = {
     "None",
     "Low",
     "Medium",
     "High",
     "Synthetic",
 };
-static const std::vector<std::string> kFrameGenOptions = {
+static const char* kFrameGenOptions[] = {
     "Off",
     "On",
     "Synthetic",
@@ -51,36 +52,20 @@ void DrawBenchmarkPanel(AppState& state) {
         ImGui::InputInt("Frames per iteration", &cfg.framesPerIteration);
         // Simple combo boxes – values stored locally then applied on start.
         static int curScaling = 0;
-        ImGui::Combo("Scaling algorithm", &curScaling, [] (void* data, int idx, const char** out_text) {
-            const auto* vec = static_cast<const std::vector<std::string>*>(data);
-            *out_text = (*vec)[idx].c_str();
-            return true;
-        }, (void*)&kScalingAlgorithms, (int)kScalingAlgorithms.size());
+        ImGui::Combo("Scaling algorithm", &curScaling, kScalingAlgorithms, (int)std::size(kScalingAlgorithms));
         static int curPreset = 2; // default Medium
-        ImGui::Combo("Quality preset", &curPreset, [] (void* data, int idx, const char** out_text) {
-            const auto* vec = static_cast<const std::vector<std::string>*>(data);
-            *out_text = (*vec)[idx].c_str();
-            return true;
-        }, (void*)&kQualityPresets, (int)kQualityPresets.size());
+        ImGui::Combo("Quality preset", &curPreset, kQualityPresets, (int)std::size(kQualityPresets));
         static int curSharpen = 0;
-        ImGui::Combo("Sharpening", &curSharpen, [] (void* data, int idx, const char** out_text) {
-            const auto* vec = static_cast<const std::vector<std::string>*>(data);
-            *out_text = (*vec)[idx].c_str();
-            return true;
-        }, (void*)&kSharpeningOptions, (int)kSharpeningOptions.size());
+        ImGui::Combo("Sharpening", &curSharpen, kSharpeningOptions, (int)std::size(kSharpeningOptions));
         static int curFrameGen = 0;
-        ImGui::Combo("Frame generation", &curFrameGen, [] (void* data, int idx, const char** out_text) {
-            const auto* vec = static_cast<const std::vector<std::string>*>(data);
-            *out_text = (*vec)[idx].c_str();
-            return true;
-        }, (void*)&kFrameGenOptions, (int)kFrameGenOptions.size());
+        ImGui::Combo("Frame generation", &curFrameGen, kFrameGenOptions, (int)std::size(kFrameGenOptions));
     }
 
     // Start / Cancel buttons
     if (!running) {
         if (ImGui::Button("Start Benchmark", ImVec2(-1, 0))) {
             // Use the selected profile (fallback to first if none)
-            GameProfile* profile = state.profiles.AtIndex(state.selectedProfileIndex);
+            const GameProfile* profile = state.profiles.AtIndex(state.selectedProfileIndex);
             if (!profile) profile = &state.profiles.Profiles().front();
             state.benchmarkRunner.Start(*profile, cfg);
         }

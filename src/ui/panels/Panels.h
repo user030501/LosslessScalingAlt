@@ -13,6 +13,7 @@ void DrawGpuSettingsPanel(AppState& state);
 void DrawAdvancedPanel(AppState& state);
 // Added benchmark panel declaration
 void DrawBenchmarkPanel(AppState& state);
+void DrawAboutPanel(AppState& state);
 
 // Indices into UIManager's nav list (kNavItems) -- named so code that
 // needs to jump to a specific panel (e.g. the Game Library's "Add Game"
@@ -28,16 +29,6 @@ enum class NavPanel : int {
     GpuSettings,
     AdvancedSettings,
     Benchmark,
-    About,
-};
-    Home = 0,
-    Scaling,
-    FrameGeneration,
-    GameLibrary,
-    GameProfiles,
-    PerformanceMonitor,
-    GpuSettings,
-    AdvancedSettings,
     About,
 };
 

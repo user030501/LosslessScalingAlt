@@ -17,11 +17,13 @@ public:
     void Stop();
     // Returns duration (seconds) of the last generated frame.
     double GetLastFrameTime() const;
+    // Changes the simulated frame rate. Only valid while stopped.
+    void SetTargetFps(float targetFps) { m_targetFps = targetFps; }
 private:
     float m_targetFps;
     std::atomic<bool> m_running{false};
     std::thread m_thread;
-    std::mutex m_mutex;
+    mutable std::mutex m_mutex;
     double m_lastFrameTime{0.0};
     void ThreadLoop();
 };
@@ -48,6 +50,15 @@ public:
         bool forceFailure = false;    // test‑only: force exception in RunLoop
     };
 
+    // Aggregate statistics over a set of frame-time samples (in milliseconds).
+    struct Stats {
+        double averageMs = -1.0;
+        double medianMs = -1.0;
+        double minMs = -1.0;
+        double maxMs = -1.0;
+        double stddevMs = -1.0;
+    };
+
     BenchmarkRunner();
     ~BenchmarkRunner();
 
@@ -56,6 +67,7 @@ public:
     // Requests stop – blocks until the run is finished and result persisted.
     void Stop();
     bool IsRunning() const;
+    BenchmarkState GetState() const { return m_state.load(); }
 
     // UI helpers – expose current progress and the latest computed result.
     int CurrentIteration() const { return m_currentIteration; }
@@ -66,8 +78,10 @@ public:
 private:
     void RunLoop(const GameProfile& profile);
     void ComputeResult();
+    static Stats ComputeStats(const std::vector<double>& samples);
 
     std::atomic<bool> m_running{false};
+    std::atomic<BenchmarkState> m_state{BenchmarkState::Idle};
     std::thread m_thread;
     SyntheticSource m_source;
     std::vector<double> m_frameTimes; // aggregated across measured iterations

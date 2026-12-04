@@ -109,7 +109,21 @@ void DrawMonitorPanel(AppState& state) {
 
     ImGui::Spacing();
     ImGui::Separator();
-    ImGui::TextColored(ImVec4(0.45f, 0.75f, 1.0f, 1.0f), "Thermal");
+    // Existing thermal and other sections ...
+    // Add Performance Monitor (FPS) stats
+    ImGui::Separator();
+    ImGui::TextColored(ImVec4(0.45f, 0.75f, 1.0f, 1.0f), "Performance Monitor");
+    const auto& ft = state.frameTimer;
+    if (ft.SampleCount() > 0) {
+        ImGui::Text("Avg FPS: %.1f", ft.AvgFps());
+        ImGui::Text("1%% Low FPS: %.1f", ft.Low1PercentFps());
+        ImGui::Text("Current Frame Time: %.2f ms", ft.LastFrameMs());
+        ImGui::Text("Min FPS: %.1f", ft.MinFps());
+        ImGui::Text("Max FPS: %.1f", ft.MaxFps());
+        ImGui::Text("Samples recorded: %zu", ft.SampleCount());
+    } else {
+        ImGui::TextDisabled("No frame timing data yet (N/A)");
+    }
     const ThermalSample& thermal = state.lastThermalSample;
     if (thermal.cpuTempValid) {
         ImGui::Text("CPU Temperature: %.1f degC (WMI MSAcpi_ThermalZoneTemperature)", thermal.cpuTempCelsius);

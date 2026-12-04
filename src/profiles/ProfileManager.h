@@ -27,6 +27,10 @@ public:
     // which the UI addresses by index rather than by pointer.
     int IndexOf(const std::string& displayName) const;
 
+    // Inserts a new profile, or overwrites the existing one with the same
+    // display name, then persists the full list to disk.
+    void AddOrUpdate(const GameProfile& profile);
+
     // Apply a profile to the running system (scaling, texture pool, performance manager)
     // Returns true on success, false if validation fails.
     bool ApplyProfile(const GameProfile& profile);

@@ -188,6 +188,7 @@ void App::RenderFrame() {
     const double dt = static_cast<double>(now.QuadPart - m_lastFrameQpc.QuadPart) / static_cast<double>(m_qpcFrequency.QuadPart);
     const double nowSeconds = static_cast<double>(now.QuadPart) / static_cast<double>(m_qpcFrequency.QuadPart);
     m_lastFrameQpc = now;
+    m_state.frameTimer.RecordFrame(dt);
 
     // Phase 4: real process detection on its own ~1.5s cadence, not every
     // rendered frame -- "is a game running" doesn't change at frame rate,

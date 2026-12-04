@@ -27,6 +27,7 @@
 #include "profiles/BenchmarkHistory.h"
 #include "benchmark/BenchmarkRunner.h"
 #include "profiles/ProfileDiagnostics.h"
+#include "perf/FrameTimer.h"
 
 namespace lsalt {
 
@@ -41,6 +42,8 @@ struct AppState {
     SystemStats lastStats;
 
     int selectedProfileIndex = 0;
+    // Frame timing statistics for real FPS measurement
+    FrameTimer frameTimer;
     bool scalingActive = false; // UI-only flag; Start/Stop do not yet drive a real engine (Phase 2/3/4)
     std::string statusMessage = "Idle. Capture/Scaling/Frame-Generation engines are not implemented yet (Phase 2-4).";
 

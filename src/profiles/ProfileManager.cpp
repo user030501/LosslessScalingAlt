@@ -202,26 +202,4 @@ bool ProfileManager::ApplyProfile(const GameProfile& profile) {
     return true;
 }
 
-bool ProfileManager::ApplyProfile(const GameProfile& profile) {
-    std::string err = Validate(profile);
-    if (!err.empty()) {
-        Logger::Instance().Error("ProfileManager", "Profile validation failed: " + err);
-        return false;
-    }
-    // Deactivate all profiles first.
-    for (auto& p : m_profiles) {
-        p.active = false;
-    }
-    // Find matching profile by display name.
-    GameProfile* stored = Find(profile.displayName);
-    if (!stored) {
-        Logger::Instance().Error("ProfileManager", "Profile not found for ApplyProfile: " + profile.displayName);
-        return false;
-    }
-    stored->active = true;
-    stored->targetFpsOverride = profile.targetFpsOverride;
-    Logger::Instance().Info("ProfileManager", "Applied profile: " + stored->displayName);
-    return true;
-}
-
 } // namespace lsalt
